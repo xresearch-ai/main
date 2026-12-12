@@ -5,24 +5,63 @@ description = "XResearch Drug Repurposing project"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "pandas==3.1.1",
+    "alembic>=1.14,<2",
+    "fastapi>=0.115,<1",
     "numpy",
-    "matplotlib",
+    "pandas==3.1.1",
+    "psycopg[binary]>=3.2,<4",
+    "pwdlib[argon2]>=0.2,<1",
+    "pyarrow==23.0.1",
+    "pydantic>=2.10,<3",
+    "pydantic-settings>=2.7,<3",
+    "pyjwt>=2.10,<3",
+    "scikit-learn>=1.9,<1.10",
+    "sqlalchemy>=2.0,<2.1",
+    "threadpoolctl>=3.5,<4",
+    "uvicorn>=0.34,<1",
+]
+
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["app", "app.*", "ml", "ml.*", "scripts", "scripts.*"]
+namespaces = false
+
+[dependency-groups]
+dev = ["httpx>=0.28,<1", "mypy>=1.15,<3", "pytest>=8.3,<10", "ruff>=0.14,<1"]
+research = [
+    "matplotlib>=3.10,<4",
     "seaborn",
     "jinja2",
     "ipykernel",
+    "nbconvert>=7,<8",
+    "pip",
     "duckdb==1.5.6",
-    "pyarrow==23.0.1",
     "rdkit==2026.9.1",
     "fsspec[http]==2026.9.0",
 ]
 
-[dependency-groups]
-dev = ["ruff>=0.14,<1", "matplotlib>=3.10,<4"]
-
 [tool.ruff]
 target-version = "py312"
 line-length = 100
+extend-exclude = [
+    "notebooks/01-data.ipynb",
+    "notebooks/02-eda.ipynb",
+]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["app", "ml", "scripts", "migrations", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["pandas", "pyarrow", "pyarrow.*", "sklearn.*", "threadpoolctl"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
