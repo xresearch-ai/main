@@ -3,8 +3,10 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.core.config import Settings
+from app.api.routers import auth, stats, system
+from app.core.config import Settings, get_settings
 from app.db.session import create_db_engine, create_session_factory
+from app.infrastructure import metrics
 
 
 @asynccontextmanager
@@ -23,8 +25,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="XR-DRPG", lifespan=lifespan)
-    app.state.settings = settings if settings is not None else Settings()
+
+    app.state.settings = settings if settings is not None else get_settings()
     app.state.session_factory = None
+
+    app.add_middleware(metrics.middleware)
+
+    app.include_router(auth.router)
+    app.include_router(system.router)
+    app.include_router(stats.router)
+
     return app
 
 
