@@ -1,0 +1,41 @@
+from fastapi import APIRouter, HTTPException
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.api.dependencies.auth import AuthServiceDep, CurrentUserDep, TokenCodecDep, unauthorized
+from app.schemas.auth import TokenRequest, TokenResponse, UserResponse
+from app.schemas.common import ErrorResponse
+from app.services.auth import Unauthorized
+
+router = APIRouter(
+    prefix="/auth",
+    tags=["Auth"],
+    responses={
+        401: {"model": ErrorResponse, "description": "Invalid credentials"},
+        503: {"model": ErrorResponse, "description": "Service unavailable"},
+    },
+)
+
+
+@router.post("/token", response_model=TokenResponse)
+def handler_post_auth_token(
+    body: TokenRequest,
+    tokens: TokenCodecDep,
+    service: AuthServiceDep,
+) -> TokenResponse:
+    try:
+        token = service.login(body.username, body.password.get_secret_value(), tokens)
+    except Unauthorized:
+        raise unauthorized() from None
+    except SQLAlchemyError:
+        raise HTTPException(503, "Database is unavailable") from None
+
+    return TokenResponse(access_token=token, expires_in=tokens.ttl_seconds)
+
+
+@router.get(
+    "/me",
+    response_model=UserResponse,
+    responses={403: {"model": ErrorResponse, "description": "Inactive user"}},
+)
+def handler_get_auth_me(user: CurrentUserDep) -> UserResponse:
+    return UserResponse(user_id=user.user_id, username=user.username)
