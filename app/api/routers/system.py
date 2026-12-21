@@ -6,7 +6,7 @@ from app.api.dependencies.system import ModelInfoDep, catalog_ready, database_re
 from app.api.middleware.metrics import app_metrics
 from app.schemas.system import Readiness, ServiceInfo
 
-router = APIRouter(tags=["System"])
+router = APIRouter(prefix="", tags=["System"])
 
 
 @router.get("/info", response_model=ServiceInfo)

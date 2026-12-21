@@ -7,17 +7,17 @@ from app.schemas.auth import TokenRequest, TokenResponse, UserResponse
 from app.schemas.common import ErrorResponse
 from app.services.auth import Unauthorized
 
-router = APIRouter(
-    prefix="/auth",
-    tags=["Auth"],
+router = APIRouter(prefix="/auth", tags=["Auth"])
+
+
+@router.post(
+    "/token",
+    response_model=TokenResponse,
     responses={
         401: {"model": ErrorResponse, "description": "Invalid credentials"},
         503: {"model": ErrorResponse, "description": "Service unavailable"},
     },
 )
-
-
-@router.post("/token", response_model=TokenResponse)
 @app_metrics
 def handler_post_auth_token(
     body: TokenRequest,
@@ -37,7 +37,11 @@ def handler_post_auth_token(
 @router.get(
     "/me",
     response_model=UserResponse,
-    responses={403: {"model": ErrorResponse, "description": "Inactive user"}},
+    responses={
+        401: {"model": ErrorResponse, "description": "Invalid credentials"},
+        403: {"model": ErrorResponse, "description": "Inactive user"},
+        503: {"model": ErrorResponse, "description": "Service unavailable"},
+    },
 )
 @app_metrics
 def handler_get_auth_me(user: CurrentUserDep) -> UserResponse:
