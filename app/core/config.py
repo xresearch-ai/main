@@ -9,10 +9,7 @@ from sqlalchemy.engine import URL
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env", 
-        env_ignore_empty=True, 
-        extra="ignore", 
-        hide_input_in_errors=True
+        env_file=".env", env_ignore_empty=True, extra="ignore", hide_input_in_errors=True
     )
 
     postgres_user: Annotated[str, Field(min_length=1)] = "postgres"
@@ -26,6 +23,13 @@ class Settings(BaseSettings):
     dataset_dir: Path = Path("data/dataset")
     model_dir: Path = Path("artifacts/models/logreg-v1")
 
+    @field_validator("postgres_password")
+    @classmethod
+    def validate_postgres_password(cls, password: SecretStr) -> SecretStr:
+        if not password.get_secret_value().strip():
+            raise ValueError("POSTGRES_PASSWORD must not be blank")
+        return password
+
     @field_validator("jwt_secret")
     @classmethod
     def validate_jwt_secret(cls, secret: SecretStr) -> SecretStr:
@@ -34,9 +38,7 @@ class Settings(BaseSettings):
         return secret
 
     @property
-    def database_url(self) -> URL | None:
-        if not self.postgres_password:
-            return None
+    def database_url(self) -> URL:
         return URL.create(
             drivername="postgresql+psycopg",
             username=self.postgres_user,

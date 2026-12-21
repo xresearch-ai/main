@@ -6,8 +6,9 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.dependencies.common import DBSessionDep, SettingsDep
-from app.infrastructure.security import InvalidToken, TokenCodec
-from app.repositories.users import UserRepository
+from app.infrastructure.password_hasher import password_hasher
+from app.infrastructure.tokens import InvalidToken, TokenCodec
+from app.repositories.user_repository import UserRepository
 from app.services.auth import AuthService, InactiveUser, Unauthorized, UserReader
 from app.services.contracts import CurrentUser
 
@@ -50,7 +51,7 @@ def get_users(session: DBSessionDep) -> UserReader:
 
 
 def get_auth_service(users: Annotated[UserReader, Depends(get_users)]) -> AuthService:
-    return AuthService(users)
+    return AuthService(users, password_hasher)
 
 
 AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
@@ -63,11 +64,11 @@ def get_current_user(
     try:
         return service.current_user(subject)
     except Unauthorized:
-        raise unauthorized()
+        raise unauthorized() from None
     except InactiveUser:
-        raise HTTPException(403)
+        raise HTTPException(403) from None
     except SQLAlchemyError:
-        raise HTTPException(503)
+        raise HTTPException(503) from None
 
 
 CurrentUserDep = Annotated[CurrentUser, Depends(get_current_user)]

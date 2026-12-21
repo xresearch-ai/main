@@ -2,8 +2,8 @@ from dataclasses import dataclass, field
 from typing import Protocol
 from uuid import UUID
 
-from app.infrastructure.passwords import password_hasher
-from app.infrastructure.security import TokenCodec
+from app.infrastructure.password_hasher import PasswordHasher
+from app.infrastructure.tokens import TokenCodec
 from app.services.contracts import CurrentUser
 
 
@@ -29,13 +29,14 @@ class InactiveUser(Exception):
 
 
 class AuthService:
-    def __init__(self, users: UserReader) -> None:
+    def __init__(self, users: UserReader, passwords: PasswordHasher) -> None:
+        self.passwords = passwords
         self.users = users
 
     def login(self, username: str, password: str, tokens: TokenCodec) -> str:
         account = self.users.by_name(username)
         password_hash = account.password_hash if account else None
-        verified = password_hasher.verify(password, password_hash)
+        verified = self.passwords.verify(password, password_hash)
 
         if not verified or account is None or not account.is_active:
             raise Unauthorized

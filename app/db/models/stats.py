@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import BigInteger, DateTime, Double, Identity, String, func
+from sqlalchemy import BigInteger, DateTime, Double, Identity, Index, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -8,6 +8,7 @@ from app.db.base import Base
 
 class RequestMetric(Base):
     __tablename__ = "request_metrics"
+    __table_args__ = (Index("ix_request_metrics_endpoint_method", "endpoint", "method"),)
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
     method: Mapped[str] = mapped_column(String(16))

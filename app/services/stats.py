@@ -23,4 +23,6 @@ class RequestStats:
 
 
 class MetricsReader(Protocol):
-    def aggregate(self) -> RequestStats: ...
+    def aggregate(
+        self, *, endpoint: str | None = None, method: str | None = None
+    ) -> RequestStats: ...

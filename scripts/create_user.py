@@ -6,8 +6,8 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import Settings
 from app.db.session import create_db_engine, create_session_factory
-from app.infrastructure.passwords import password_hasher
-from app.repositories.users import DuplicateUsername, UserRepository
+from app.infrastructure.password_hasher import password_hasher
+from app.repositories.user_repository import DuplicateUsername, UserRepository
 
 
 def parse_username(value: str) -> str:
@@ -40,8 +40,6 @@ def main() -> None:
     args = parser.parse_args()
 
     url = Settings().database_url
-    if url is None:
-        parser.error("POSTGRES_PASSWORD is required.")
 
     engine = create_db_engine(url)
     try:

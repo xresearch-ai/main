@@ -43,3 +43,55 @@
 - Настраиваем воспроизводимость экспериментов, сохраняем лучшую модель, сохраняем артефакты и анализируем ошибки и устойчивость модели
 - Презентация
 
+### Запуск проекта
+
+```bash
+docker compose up -d
+```
+
+### Данные и модель
+
+Для предсказаний нужны `data/dataset/` и `artifacts/models/logreg-v1/`.
+Эти каталоги не входят в Git. Если нет готовых данных, установите зависимости
+командой `uv sync --locked --group research` и выполните [01-data.ipynb](notebooks/01-data.ipynb) из каталога `notebooks/`. В `data/dataset/` появятся `compounds.parquet`, `proteins.parquet` и `compound_protein.parquet`. Если нет готовой модели, один раз выполните `uv run --locked python -m scripts.train_model` из корня. При старте сервис модель не создается. Для авторизации, статистики и `/info` модель не нужна.
+
+### Примеры запросов
+
+```bash
+API=http://127.0.0.1:8000
+
+curl -sS "$API/info"
+curl -i "$API/health"
+curl -sS "$API/stats"
+curl -sS "$API/stats?endpoint=/auth/me"
+curl -sS "$API/stats?method=POST"
+curl -sS "$API/stats?endpoint=/history&method=DELETE"
+```
+
+### Статистика
+
+Пример ответа на `GET /stats`
+
+```json
+{
+  "total_requests": 4,
+  "successful_requests": 2,
+  "failed_requests": 2,
+  "latency_ms": {
+    "mean": 25.0,
+    "p50": 25.0,
+    "p90": 37.0,
+    "p95": 38.5,
+    "p99": 39.7
+  }
+}
+```
+
+### Запуск тестов
+
+```bash
+uv run --locked ruff check .
+uv run --locked ruff format --check .
+uv run --locked mypy
+uv run --locked pytest
+```

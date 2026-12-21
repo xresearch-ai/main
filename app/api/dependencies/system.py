@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import Depends, Request
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.repositories.system import database_available
+from app.infrastructure.system import database_available
 from app.services.contracts import ModelInfo, ModelMetadataProvider
 
 

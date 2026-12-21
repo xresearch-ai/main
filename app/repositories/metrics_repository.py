@@ -24,7 +24,7 @@ class MetricsRepository:
             self.session.rollback()
             raise
 
-    def aggregate(self) -> RequestStats:
+    def aggregate(self, *, endpoint: str | None = None, method: str | None = None) -> RequestStats:
         duration = RequestMetric.duration_ms
 
         statement = select(
@@ -36,6 +36,11 @@ class MetricsRepository:
             func.percentile_cont(0.95).within_group(duration),
             func.percentile_cont(0.99).within_group(duration),
         )
+
+        if endpoint is not None:
+            statement = statement.where(RequestMetric.endpoint == endpoint)
+        if method is not None:
+            statement = statement.where(RequestMetric.method == method)
 
         total, success, mean, p50, p90, p95, p99 = self.session.execute(statement).one()
 

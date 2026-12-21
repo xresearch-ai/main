@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import CheckConstraint, DateTime, String, func, true
+from sqlalchemy import DateTime, String, func, true
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base

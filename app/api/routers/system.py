@@ -3,12 +3,14 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Response
 
 from app.api.dependencies.system import ModelInfoDep, catalog_ready, database_ready
+from app.api.middleware.metrics import app_metrics
 from app.schemas.system import Readiness, ServiceInfo
 
 router = APIRouter(tags=["System"])
 
 
 @router.get("/info", response_model=ServiceInfo)
+@app_metrics
 def handler_get_info(model: ModelInfoDep) -> ServiceInfo:
     return ServiceInfo(
         description="Оценка активности лекарственной молекулы в отношении белковой мишени.",

@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import Depends
 
 from app.api.dependencies.common import DBSessionDep
-from app.repositories.stats import MetricsRepository
+from app.repositories.metrics_repository import MetricsRepository
 from app.services.stats import MetricsReader
 
 
