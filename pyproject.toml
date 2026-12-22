@@ -55,9 +55,13 @@ extend-exclude = [
 select = ["E", "F", "I", "B", "UP"]
 
 [tool.mypy]
+plugins = ["pydantic.mypy"]
 python_version = "3.12"
 strict = true
 files = ["app", "ml", "scripts", "migrations", "tests"]
+
+[tool.pydantic-mypy]
+init_typed = true
 
 [[tool.mypy.overrides]]
 module = ["pandas", "pyarrow", "pyarrow.*", "sklearn.*", "threadpoolctl"]
