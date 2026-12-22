@@ -2,9 +2,9 @@ from alembic import context
 
 from app.core.config import Settings
 from app.db.base import Base
+from app.db.models.prediction import PredictionHistory as PredictionHistory
 from app.db.session import create_db_engine
 
-# Import future ORM modules here before Alembic reads Base.metadata.
 target_metadata = Base.metadata
 
 
