@@ -55,7 +55,7 @@ def postgres(monkeypatch: pytest.MonkeyPatch) -> Iterator[Settings]:
             monkeypatch.setenv("POSTGRES_DB", "postgres")
             monkeypatch.setenv("POSTGRES_PASSWORD", token_hex(16))
             monkeypatch.setenv("JWT_SECRET", token_hex(32))
-            yield Settings(dataset_dir=Path(root))
+            yield Settings(dataset_dir=Path(root), model_dir=Path(root) / "model")
         finally:
             subprocess.run([*ctl, "-m", "fast", "stop"], check=True)
 

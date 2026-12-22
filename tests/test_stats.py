@@ -3,21 +3,23 @@ from math import isfinite
 from unittest.mock import MagicMock
 
 import pytest
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import sessionmaker
 
+from app.api.dependencies.prediction import get_prediction_service
 from app.api.middleware.metrics import app_metrics
 from app.repositories.metrics_repository import MetricsRepository
+from app.services.contracts import UnknownCatalogId
+from app.services.prediction import PredictionService
 
 
 def test_business_metrics(app: FastAPI, client: TestClient) -> None:
-    @app.post("/forward")
-    @app_metrics
-    def unknown_compound() -> None:
-        raise HTTPException(404)
+    service = MagicMock(spec=PredictionService)
+    service.forward.side_effect = UnknownCatalogId("compound_id", "unknown")
+    app.dependency_overrides[get_prediction_service] = lambda: service
 
     factory = MagicMock()
     app.state.session_factory = factory
@@ -26,7 +28,16 @@ def test_business_metrics(app: FastAPI, client: TestClient) -> None:
 
     assert client.get("/info?x=ignored").status_code == 200
     assert client.get("/auth/me").status_code == 401
-    assert client.post("/forward").status_code == 404
+    assert (
+        client.post("/forward", json={"compound_id": "unknown", "target_id": "T1"}).status_code
+        == 404
+    )
+    assert client.post("/forward", json={}).status_code == 422
+    assert client.get("/models").status_code == 503
+    assert client.get("/history").status_code == 503
+    assert client.delete("/history").status_code == 401
+    assert client.get("/compounds").status_code == 503
+    assert client.get("/targets").status_code == 503
     assert client.post("/auth/token", json={}).status_code == 422
     for path in ("/health", "/docs", "/docs/oauth2-redirect", "/redoc", "/openapi.json"):
         client.get(path)
@@ -41,6 +52,12 @@ def test_business_metrics(app: FastAPI, client: TestClient) -> None:
         ("GET", "/info", 200),
         ("GET", "/auth/me", 401),
         ("POST", "/forward", 404),
+        ("POST", "/forward", 422),
+        ("GET", "/models", 503),
+        ("GET", "/history", 503),
+        ("DELETE", "/history", 401),
+        ("GET", "/compounds", 503),
+        ("GET", "/targets", 503),
         ("POST", "/auth/token", 422),
     ]
     assert session.commit.call_count == len(rows)
@@ -48,8 +65,8 @@ def test_business_metrics(app: FastAPI, client: TestClient) -> None:
 
 
 def test_metrics_opt_in(app: FastAPI, client: TestClient) -> None:
-    @app.get("/history")
-    def history() -> None:
+    @app.get("/unobserved-test-route")
+    def unobserved() -> None:
         pass
 
     @app.get("/reports")
@@ -61,7 +78,7 @@ def test_metrics_opt_in(app: FastAPI, client: TestClient) -> None:
     app.state.session_factory = factory
     session = factory.return_value.__enter__.return_value
 
-    assert client.get("/history").status_code == 200
+    assert client.get("/unobserved-test-route").status_code == 200
     assert client.get("/reports").status_code == 200
     session.add.assert_called_once()
     assert session.add.call_args.args[0].endpoint == "/reports"

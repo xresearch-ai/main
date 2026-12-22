@@ -2,8 +2,9 @@ from fastapi import APIRouter, HTTPException, status
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.dependencies.prediction import ModelInfoDep, PredictionServiceDep
+from app.api.middleware.metrics import app_metrics
+from app.schemas.common import ErrorResponse
 from app.schemas.prediction import (
-    ErrorResponse,
     ForwardRequest,
     ForwardResponse,
     ModelResponse,
@@ -28,6 +29,7 @@ router = APIRouter(tags=["Prediction"])
         503: {"model": ErrorResponse, "description": "Модель, каталог или хранилище недоступны"},
     },
 )
+@app_metrics
 def forward(body: ForwardRequest, service: PredictionServiceDep) -> ForwardResponse:
     try:
         record = service.forward(body.compound_id, body.target_id)
@@ -57,5 +59,6 @@ def forward(body: ForwardRequest, service: PredictionServiceDep) -> ForwardRespo
     summary="Получить метаданные активной модели",
     responses={503: {"model": ErrorResponse, "description": "Модель недоступна"}},
 )
+@app_metrics
 def models(info: ModelInfoDep) -> ModelsResponse:
     return ModelsResponse(items=[ModelResponse.model_validate(info)])

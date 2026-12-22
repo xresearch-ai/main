@@ -52,8 +52,9 @@ def test_independent_lookup_and_missing_measurements(dataset: Path) -> None:
 
 
 def test_catalog_search_and_lifetime(dataset: Path) -> None:
-    app = create_app(Settings(dataset_dir=dataset))
+    app = create_app(Settings(dataset_dir=dataset, model_dir=dataset / "model"))
     with TestClient(app) as client:
+        app.state.session_factory = None
         (dataset / "compounds.parquet").unlink()
         (dataset / "proteins.parquet").unlink()
         assert client.get("/compounds", params={"q": "uG["}).json() == {
@@ -100,8 +101,9 @@ def test_failed_load_disables_both_catalogs(dataset: Path, defect: str) -> None:
             ids = ["T1", "T1" if defect == "duplicate" else " "]
             table = table.set_column(0, "id", pa.array(ids))
         pq.write_table(table, path)
-    app = create_app(Settings(dataset_dir=dataset))
+    app = create_app(Settings(dataset_dir=dataset, model_dir=dataset / "model"))
     with TestClient(app) as client:
+        app.state.session_factory = None
         assert app.state.feature_catalog is None
         for path_name in ("/compounds", "/targets"):
             assert client.get(path_name).status_code == 503

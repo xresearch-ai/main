@@ -1,6 +1,5 @@
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 
 import pytest
 from fastapi import FastAPI
@@ -63,8 +62,8 @@ type PredictionApi = tuple[TestClient, FastAPI, RecordingPredictor, RecordingWri
 
 
 @pytest.fixture
-def api(tmp_path: Path) -> Iterator[PredictionApi]:
-    app = create_app(Settings(model_dir=tmp_path, postgres_password=None))
+def api(settings: Settings) -> Iterator[PredictionApi]:
+    app = create_app(settings)
     predictor = RecordingPredictor()
     writer = RecordingWriter()
     with TestClient(app) as client:
@@ -158,10 +157,11 @@ def test_forward_requires_dependencies(
     assert not writer.records
 
 
-def test_missing_model_leaves_app_running(tmp_path: Path) -> None:
-    app = create_app(Settings(model_dir=tmp_path, postgres_password=None))
+def test_missing_model_leaves_app_running(settings: Settings) -> None:
+    app = create_app(settings)
 
     with TestClient(app) as client:
+        app.state.session_factory = None
         assert app.state.predictor is None
         assert client.get("/docs").status_code == 200
         assert client.get("/models").status_code == 503

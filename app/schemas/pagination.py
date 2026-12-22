@@ -11,7 +11,3 @@ class Page[T](BaseModel):
     total: int = Field(description="Количество совпадений до пагинации.")
     limit: int
     offset: int
-
-
-class ErrorDetail(BaseModel):
-    detail: str

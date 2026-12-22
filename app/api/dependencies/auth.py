@@ -12,7 +12,7 @@ from app.repositories.user_repository import UserRepository
 from app.services.auth import AuthService, InactiveUser, Unauthorized, UserReader
 from app.services.contracts import CurrentUser
 
-bearer_scheme = HTTPBearer(auto_error=False)
+bearer_scheme = HTTPBearer(auto_error=False, bearerFormat="JWT")
 
 
 def unauthorized() -> HTTPException:

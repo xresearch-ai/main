@@ -34,11 +34,12 @@ class MemoryHistory:
 
 
 def test_history_http_and_authorized_delete(tmp_path: Path) -> None:
-    app = create_app(Settings(dataset_dir=tmp_path))
+    app = create_app(Settings(dataset_dir=tmp_path, model_dir=tmp_path))
     repository = MemoryHistory()
     app.dependency_overrides[get_history_service] = lambda: HistoryService(repository)
     app.dependency_overrides[get_current_user] = lambda: CurrentUser(uuid4(), "tester")
     with TestClient(app) as client:
+        app.state.session_factory = None
         params = {
             "compound_id": "C1",
             "target_id": "T2",
@@ -90,9 +91,10 @@ def test_history_http_and_authorized_delete(tmp_path: Path) -> None:
 
 
 def test_history_validation(tmp_path: Path) -> None:
-    app = create_app(Settings(dataset_dir=tmp_path))
+    app = create_app(Settings(dataset_dir=tmp_path, model_dir=tmp_path))
     app.dependency_overrides[get_history_service] = lambda: HistoryService(MemoryHistory())
     with TestClient(app) as client:
+        app.state.session_factory = None
         for query in (
             "date_from=2026-01-02T00:00:00Z&date_to=2026-01-01T00:00:00Z",
             "date_from=2026-01-01T00:00:00",
@@ -109,7 +111,7 @@ def test_history_validation(tmp_path: Path) -> None:
 
 
 def test_database_unavailable(tmp_path: Path) -> None:
-    app = create_app(Settings(dataset_dir=tmp_path))
+    app = create_app(Settings(dataset_dir=tmp_path, model_dir=tmp_path))
     app.dependency_overrides[get_current_user] = lambda: CurrentUser(uuid4(), "tester")
     with TestClient(app) as client:
         app.state.session_factory = None
@@ -122,9 +124,10 @@ def test_database_error_is_not_an_empty_page(tmp_path: Path) -> None:
         def page(self, query: HistoryQuery) -> tuple[list[PredictionRecord], int]:
             raise OperationalError("private query", {}, RuntimeError("sensitive"))
 
-    app = create_app(Settings(dataset_dir=tmp_path))
+    app = create_app(Settings(dataset_dir=tmp_path, model_dir=tmp_path))
     app.dependency_overrides[get_history_service] = lambda: HistoryService(BrokenHistory())
     with TestClient(app) as client:
+        app.state.session_factory = None
         response = client.get("/history")
         assert response.status_code == 503
         assert response.json() == {"detail": "Prediction storage is unavailable"}

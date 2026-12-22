@@ -53,7 +53,3 @@ class ModelResponse(BaseModel):
 
 class ModelsResponse(BaseModel):
     items: list[ModelResponse]
-
-
-class ErrorResponse(BaseModel):
-    detail: str

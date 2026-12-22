@@ -22,9 +22,8 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings: Settings = app.state.settings
     engine = create_db_engine(settings.database_url)
-    app.state.session_factory = create_session_factory(engine)
-
     try:
+        app.state.session_factory = create_session_factory(engine)
         try:
             app.state.predictor = SklearnPredictor(settings.model_dir)
         except Exception as error:
@@ -55,9 +54,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.feature_catalog = None
     app.state.prediction_writer_factory = SqlAlchemyPredictionRepository
 
-    app.add_exception_handler(
-        RequestValidationError, validation_exclude_input_handler
-    )
+    app.add_exception_handler(RequestValidationError, validation_exclude_input_handler)
     app.add_middleware(MetricsMiddleware)
 
     app.include_router(auth.router)
